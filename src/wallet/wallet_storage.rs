@@ -134,7 +134,31 @@ pub(crate) async fn extract_wallet_data_to_file(
         fs::create_dir_all(parent)?;
     }
 
-    fs::write(&final_dest, serde_json::to_string_pretty(&wallet_data)?).map_err(|e| {
+    let content = serde_json::to_string_pretty(&wallet_data)?;
+
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+
+    let mut file = options.open(&final_dest).map_err(|e| {
+        tracing::error!(
+            "Failed to open wallet file for writing {}: {}",
+            final_dest.display(),
+            e
+        );
+        BridgeCliError::Eyre(eyre::eyre!(
+            "Failed to open wallet file for writing {}",
+            final_dest.display(),
+        ))
+    })?;
+
+    use std::io::Write;
+    file.write_all(content.as_bytes()).map_err(|e| {
         tracing::error!(
             "Failed to write wallet data to file {}: {}",
             final_dest.display(),
