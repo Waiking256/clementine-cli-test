@@ -26,7 +26,21 @@ impl SqliteDb {
         let path = sqlite_db_path()?;
 
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).wrap_err("Failed to create DB directory")?;
+            if !parent.exists() {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::DirBuilderExt;
+                    std::fs::DirBuilder::new()
+                        .recursive(true)
+                        .mode(0o700)
+                        .create(parent)
+                        .wrap_err("Failed to create DB directory")?;
+                }
+                #[cfg(not(unix))]
+                {
+                    std::fs::create_dir_all(parent).wrap_err("Failed to create DB directory")?;
+                }
+            }
         }
 
         let options = SqliteConnectOptions::new()

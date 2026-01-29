@@ -59,7 +59,7 @@ bitcoincore-rpc = { version = "0.18.0", git = "https://github.com/chainwayxyz/ru
 
 [profile.release]
 # Deterministic builds for reproducibility
-lto = "off"
+lto = true
 opt-level = 3
 codegen-units = 1
 strip = false
